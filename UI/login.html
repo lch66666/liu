@@ -1,0 +1,113 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>验证码识别系统 - 登录</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <style>
+        body {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-family: 'Segoe UI', sans-serif;
+        }
+        .login-card {
+            background: white;
+            border-radius: 24px;
+            box-shadow: 0 20px 40px rgba(0,0,0,0.2);
+            padding: 40px;
+            width: 100%;
+            max-width: 440px;
+        }
+        .login-card h1 {
+            font-size: 28px;
+            font-weight: 600;
+            text-align: center;
+            margin-bottom: 8px;
+            color: #333;
+        }
+        .login-card .subtitle {
+            text-align: center;
+            color: #6c757d;
+            margin-bottom: 32px;
+            font-size: 14px;
+        }
+        .form-label {
+            font-weight: 500;
+        }
+        .btn-login {
+            background: #667eea;
+            border: none;
+            padding: 12px;
+            font-weight: 600;
+            width: 100%;
+            border-radius: 40px;
+        }
+        .btn-login:hover {
+            background: #5a67d8;
+        }
+        .default-account {
+            background: #f8f9fa;
+            padding: 12px;
+            border-radius: 12px;
+            font-size: 13px;
+            text-align: center;
+            margin-top: 20px;
+            color: #6c757d;
+        }
+        .alert {
+            border-radius: 12px;
+            margin-bottom: 20px;
+        }
+    </style>
+</head>
+<body>
+<div class="login-card">
+    <h1>验证码识别系统</h1>
+    <div class="subtitle">基于CNN的智能识别</div>
+
+    <!-- 错误提示板 -->
+    <div id="errorAlert" class="alert alert-danger d-none" role="alert"></div>
+
+    <form id="loginForm">
+        <div class="mb-3">
+            <label for="username" class="form-label">用户名</label>
+            <input type="text" class="form-control" id="username" name="username" required autofocus>
+        </div>
+        <div class="mb-4">
+            <label for="password" class="form-label">密码</label>
+            <input type="password" class="form-control" id="password" name="password" required>
+        </div>
+        <button type="submit" class="btn btn-primary btn-login">登录</button>
+    </form>
+
+    <div class="default-account">
+        没有账号？<a href="/register">立即注册</a>
+    </div>
+</div>
+
+<script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
+<script>
+    $('#loginForm').on('submit', function(e) {
+        e.preventDefault();
+        const username = $('#username').val();
+        const password = $('#password').val();
+
+        $.post('/login', { username: username, password: password })
+            .done(function(res) {
+                if (res.success) {
+                    window.location.href = '/';
+                } else {
+                    $('#errorAlert').removeClass('d-none').text(res.message || '用户名或密码错误');
+                }
+            })
+            .fail(function() {
+                $('#errorAlert').removeClass('d-none').text('服务器错误，请稍后重试');
+            });
+    });
+</script>
+</body>
+</html>

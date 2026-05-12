@@ -1,0 +1,717 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>验证码识别系统</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/cropperjs/1.6.2/cropper.min.css">
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/cropperjs/1.6.2/cropper.min.js"></script>
+    <style>
+        body {
+            background: #f0f2f5;
+            font-family: 'Segoe UI', sans-serif;
+        }
+        .wrapper {
+            display: flex;
+            width: 100%;
+            min-height: 100vh;
+        }
+        /* 侧边栏 */
+        .sidebar {
+            width: 260px;
+            background: #ffffff;
+            box-shadow: 2px 0 10px rgba(0,0,0,0.05);
+            transition: all 0.3s;
+        }
+        .sidebar-header {
+            padding: 24px 20px;
+            border-bottom: 1px solid #e9ecef;
+        }
+        .sidebar-header h3 {
+            font-size: 20px;
+            font-weight: 600;
+            margin: 0;
+            color: #333;
+        }
+        .sidebar-header p {
+            font-size: 13px;
+            color: #6c757d;
+            margin: 5px 0 0;
+        }
+        .sidebar .nav-link {
+            padding: 12px 20px;
+            color: #495057;
+            font-weight: 500;
+            border-radius: 0;
+            transition: all 0.2s;
+        }
+        .sidebar .nav-link i {
+            margin-right: 12px;
+            font-size: 18px;
+            vertical-align: middle;
+        }
+        .sidebar .nav-link.active {
+            background: #667eea;
+            color: white;
+        }
+        .sidebar .nav-link:hover:not(.active) {
+            background: #f8f9fa;
+            color: #667eea;
+        }
+        /* 右侧内容 */
+        .content {
+            flex: 1;
+            padding: 24px 32px;
+            overflow-y: auto;
+        }
+        .card {
+            border: none;
+            border-radius: 20px;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.05);
+            margin-bottom: 24px;
+        }
+        .card-header {
+            background: white;
+            border-bottom: 1px solid #eef2f6;
+            padding: 18px 24px;
+            font-weight: 600;
+            font-size: 18px;
+            border-radius: 20px 20px 0 0;
+        }
+        .upload-area {
+            border: 2px dashed #dee2e6;
+            border-radius: 16px;
+            background: #f8f9fa;
+            padding: 40px 20px;
+            text-align: center;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+        .upload-area:hover {
+            border-color: #667eea;
+            background: #f1f3ff;
+        }
+        .result-area {
+            background: #e9ecef;
+            border-radius: 16px;
+            padding: 16px;
+            margin-top: 20px;
+        }
+        .history-item {
+            padding: 12px;
+            border-bottom: 1px solid #e9ecef;
+        }
+        .badge-mode {
+            background: #667eea20;
+            color: #667eea;
+            padding: 4px 10px;
+            border-radius: 30px;
+            font-size: 12px;
+        }
+        .btn-primary {
+            background: #667eea;
+            border: none;
+            border-radius: 40px;
+            padding: 10px 20px;
+        }
+        .btn-primary:hover {
+            background: #5a67d8;
+        }
+        .btn-success {
+            border-radius: 40px;
+        }
+        .avatar-circle {
+            width: 32px;
+            height: 32px;
+            background-color: #667eea;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            transition: transform 0.2s;
+        }
+        .avatar-circle:hover {
+            transform: scale(1.05);
+            background-color: #5a67d8;
+        }
+        .avatar-circle span {
+            color: white;
+            font-size: 14px;
+            font-weight: bold;
+        }
+        .avatar-menu {
+            position: absolute;
+            bottom: 70px;
+            left: 20px;
+            background: white;
+            border-radius: 12px;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.15);
+            width: 150px;
+            z-index: 1000;
+            display: none;
+            overflow: hidden;
+        }
+        .avatar-menu a {
+            display: block;
+            padding: 10px 15px;
+            text-decoration: none;
+            color: #333;
+            font-size: 14px;
+            transition: background 0.2s;
+        }
+        .avatar-menu a:hover {
+            background: #f0f0ff;
+        }
+        .avatar-menu hr {
+            margin: 0;
+        }
+        #cropImage {
+            max-width: 100%;
+            display: block;
+        }
+        .cropper-view-box,
+        .cropper-face {
+            border-radius: 50%;
+        }
+    </style>
+</head>
+<!-- 头像弹出菜单 -->
+<input type="file" id="avatarUploadInput" accept="image/png,image/jpeg,image/jpg,image/gif" style="display:none;">
+
+<div id="avatarMenu" class="avatar-menu">
+    <a id="changeAvatarBtn" href="#">修改头像</a>
+    <hr>
+    <a id="changePwdBtn" href="#">修改密码</a>
+    <hr>
+    <a id="logoutBtn" href="/logout">退出登录</a>
+</div>
+
+<!-- 修改密码模态框 -->
+<div class="modal fade" id="changePasswordModal" tabindex="-1">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title">修改密码</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <div class="mb-3">
+                    <label for="oldPassword" class="form-label">旧密码</label>
+                    <input type="password" class="form-control" id="oldPassword">
+                </div>
+                <div class="mb-3">
+                    <label for="newPassword" class="form-label">新密码</label>
+                    <input type="password" class="form-control" id="newPassword">
+                </div>
+                <div class="mb-3">
+                    <label for="confirmPassword" class="form-label">确认新密码</label>
+                    <input type="password" class="form-control" id="confirmPassword">
+                </div>
+                <div id="pwdError" class="text-danger small"></div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">取消</button>
+                <button type="button" class="btn btn-primary" id="submitPasswordChange">确认修改</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- 头像裁剪模态框 -->
+<div class="modal fade" id="cropModal" tabindex="-1">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title">裁剪头像</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body text-center">
+                <div style="max-width: 300px; margin: 0 auto;">
+                    <img id="cropImage" src="" style="max-width: 100%;">
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">取消</button>
+                <button type="button" class="btn btn-primary" id="cropConfirm">确认裁剪</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<body>
+<div class="wrapper">
+    <!-- 侧边栏 -->
+    <div class="sidebar">
+        <div class="sidebar-header">
+            <h3><i class="bi bi-qr-code-scan"></i> 验证码识别</h3>
+            <p>CNN深度学习</p>
+        </div>
+        <ul class="nav flex-column">
+            <li class="nav-item">
+                <a class="nav-link active" id="nav-single" data-tab="single" href="#">
+                    <i class="bi bi-image"></i> 单个识别
+                </a>
+            </li>
+            <li class="nav-item">
+                <a class="nav-link" id="nav-batch" data-tab="batch" href="#">
+                    <i class="bi bi-files"></i> 批量识别
+                </a>
+            </li>
+            <li class="nav-item">
+                <a class="nav-link" id="nav-history" data-tab="history" href="#">
+                    <i class="bi bi-clock-history"></i> 历史记录
+                </a>
+            </li>
+            <ul class="nav flex-column">
+                <li class="nav-item">...</li>
+                <!-- 其他菜单项 -->
+                {% if is_admin %}
+                <li class="nav-item">
+                    <a class="nav-link" href="/admin/users">
+                        <i class="bi bi-shield-lock"></i> 用户管理
+                    </a>
+                </li>
+                {% endif %}
+            </ul>
+        </ul>
+        <div class="position-absolute bottom-0 start-0 w-100 p-3" style="font-size: 12px; color: #adb5bd;">
+            <hr class="m-0 mb-2">
+            <div class="d-flex align-items-center justify-content-between">
+                <div class="d-flex align-items-center">
+                    <!-- 圆形头像 -->
+                    <div class="avatar-circle me-3" id="avatarBtn">
+                        {% if current_user.avatar %}
+                            <img id="avatarImg" src="{{ current_user.avatar }}" style="width: 100%; height: 100%; border-radius: 50%; object-fit: cover;">
+                            <span id="avatarInitial" style="display:none;">{{ current_user.username[0].upper() }}</span>
+                        {% else %}
+                            <div id="avatarInitialOnly" style="width: 100%; height: 100%; display: flex; align-items: center; justify-content: center; background-color: #667eea; border-radius: 50%; color: white; font-weight: bold; font-size: 16px;">
+                                {{ current_user.username[0].upper() }}
+                            </div>
+                            <img id="avatarImg" style="display:none;">
+                        {% endif %}
+                    </div>
+                    <span style="font-weight: 500; color: #2c3e50; font-size: 13px;">当前用户: {{ current_user.username }}</span>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 右侧内容 -->
+    <div class="content">
+        <!-- 单个识别面板 -->
+        <div id="singlePanel" class="tab-panel">
+            <div class="card">
+                <div class="card-header"><i class="bi bi-upload"></i> 单个识别</div>
+                <div class="card-body">
+                    <div class="upload-area" id="singleUploadArea">
+                        <i class="bi bi-cloud-upload" style="font-size: 2rem;"></i>
+                        <p class="mt-2">点击或拖拽上传验证码图片</p>
+                        <p class="text-muted small">支持 .png, .jpg (推荐100x60)</p>
+                    </div>
+                    <input type="file" id="singleFileInput" class="d-none" accept="image/*">
+                    <div id="singlePreview" class="text-center mt-3 d-none">
+                        <img id="singlePreviewImg" class="img-fluid border rounded" style="max-height: 180px;">
+                    </div>
+                    <button id="singleRecognizeBtn" class="btn btn-primary w-100 mt-3" disabled>开始识别</button>
+                    <div id="singleResult" class="result-area d-none">
+                        <strong>识别结果：</strong> <span id="singleResultText" class="text-primary fw-bold fs-5"></span>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- 批量识别面板 -->
+        <div id="batchPanel" class="tab-panel d-none">
+            <div class="card">
+                <div class="card-header"><i class="bi bi-file-word"></i> 批量识别 (Word文档)</div>
+                <div class="card-body">
+                    <div class="upload-area" id="batchUploadArea">
+                        <i class="bi bi-file-earmark-word" style="font-size: 2rem;"></i>
+                        <p class="mt-2">点击或拖拽上传 .docx </p>
+                        <p class="text-muted small">文档内按顺序插入验证码图片</p>
+                    </div>
+                    <input type="file" id="batchFileInput" class="d-none" accept=".docx">
+                    <div id="batchFileName" class="text-center text-muted mt-2"></div>
+                    <button id="batchRecognizeBtn" class="btn btn-success w-100 mt-3" disabled>开始批量识别</button>
+                    <div id="batchResult" class="result-area d-none">
+                        <strong>识别结果：</strong>
+                        <div id="batchResultText" class="mt-2"></div>
+                        <a id="downloadLink" href="#" class="btn btn-sm btn-outline-primary mt-2">下载结果文件</a>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- 历史记录面板 -->
+        <div id="historyPanel" class="tab-panel d-none">
+            <div class="card">
+                <div class="d-flex justify-content-between align-items-center mb-3">
+                    <h5 class="mb-0">最近20条识别记录</h5>
+                     <button id="clearAllHistoryBtn" class="btn btn-sm btn-outline-danger">清除全部
+                </button>
+                </div>
+                <div id="historyList"></div>
+                <div class="card-body">
+                    <div id="historyList" class="mt-2">
+                        <p class="text-muted text-center"></p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+<script>
+    // 头像菜单显示/隐藏
+    const avatarBtn = document.getElementById('avatarBtn');
+    const avatarMenu = document.getElementById('avatarMenu');
+
+    avatarBtn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        avatarMenu.style.display = avatarMenu.style.display === 'block' ? 'none' : 'block';
+    });
+    document.addEventListener('click', () => {
+        avatarMenu.style.display = 'none';
+    });
+
+    // 修改密码模态框
+    const changePwdBtn = document.getElementById('changePwdBtn');
+    const modal = new bootstrap.Modal(document.getElementById('changePasswordModal'));
+    changePwdBtn.addEventListener('click', (e) => {
+        e.preventDefault();
+        avatarMenu.style.display = 'none';
+        modal.show();
+    });
+
+    // 提交修改密码
+    document.getElementById('submitPasswordChange').addEventListener('click', async () => {
+        const oldPwd = document.getElementById('oldPassword').value;
+        const newPwd = document.getElementById('newPassword').value;
+        const confirmPwd = document.getElementById('confirmPassword').value;
+        const errorDiv = document.getElementById('pwdError');
+
+        if (!oldPwd || !newPwd || !confirmPwd) {
+            errorDiv.innerText = '请填写所有字段';
+            return;
+        }
+        if (newPwd !== confirmPwd) {
+            errorDiv.innerText = '新密码与确认密码不一致';
+            return;
+        }
+        if (newPwd.length < 4 || newPwd.length > 12) {
+            errorDiv.innerText = '新密码长度范围为6~12';
+            return;
+        }
+
+        try {
+            const response = await fetch('/change_password', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ old_password: oldPwd, new_password: newPwd })
+            });
+            const data = await response.json();
+            if (data.success) {
+                alert(data.message);
+                modal.hide();
+                // 清空输入框
+                document.getElementById('oldPassword').value = '';
+                document.getElementById('newPassword').value = '';
+                document.getElementById('confirmPassword').value = '';
+                errorDiv.innerText = '';
+                // 可选：退出登录让用户重新登录
+                window.location.href = '/logout';
+            } else {
+                errorDiv.innerText = data.message;
+            }
+        } catch (err) {
+            errorDiv.innerText = '请求失败，请稍后重试';
+        }
+    });
+
+    // 修改头像
+    document.getElementById('changeAvatarBtn').addEventListener('click', (e) => {
+        e.preventDefault();
+        avatarMenu.style.display = 'none';
+        document.getElementById('avatarUploadInput').click();
+    });
+
+    // 选项卡切换
+    function showPanel(panelId) {
+        $('.tab-panel').addClass('d-none');
+        $('#' + panelId + 'Panel').removeClass('d-none');
+        $('.nav-link').removeClass('active');
+        $(`[data-tab="${panelId}"]`).addClass('active');
+    }
+
+    $('#nav-single').click(function(e) { e.preventDefault(); showPanel('single'); });
+    $('#nav-batch').click(function(e) { e.preventDefault(); showPanel('batch'); });
+    $('#nav-history').click(function(e) { e.preventDefault(); showPanel('history'); loadHistory(); });
+
+    // 单个识别逻辑
+    const singleUploadArea = document.getElementById('singleUploadArea');
+    const singleFileInput = document.getElementById('singleFileInput');
+    const singlePreview = document.getElementById('singlePreview');
+    const singlePreviewImg = document.getElementById('singlePreviewImg');
+    const singleRecognizeBtn = document.getElementById('singleRecognizeBtn');
+    const singleResult = document.getElementById('singleResult');
+    const singleResultText = document.getElementById('singleResultText');
+    let selectedFile = null;
+
+    singleUploadArea.addEventListener('click', () => singleFileInput.click());
+    singleUploadArea.addEventListener('dragover', (e) => { e.preventDefault(); singleUploadArea.style.borderColor = '#667eea'; });
+    singleUploadArea.addEventListener('dragleave', () => { singleUploadArea.style.borderColor = '#dee2e6'; });
+    singleUploadArea.addEventListener('drop', (e) => {
+        e.preventDefault();
+        const files = e.dataTransfer.files;
+        if (files.length > 0) handleSingleFile(files[0]);
+    });
+    singleFileInput.addEventListener('change', (e) => { if (e.target.files.length) handleSingleFile(e.target.files[0]); });
+
+    function handleSingleFile(file) {
+        if (!file.type.startsWith('image/')) { alert('请选择图片文件'); return; }
+        selectedFile = file;
+        const reader = new FileReader();
+        reader.onload = (e) => {
+            singlePreviewImg.src = e.target.result;
+            singlePreview.classList.remove('d-none');
+            singleRecognizeBtn.disabled = false;
+            singleResult.classList.add('d-none');
+        };
+        reader.readAsDataURL(file);
+    }
+
+    singleRecognizeBtn.addEventListener('click', async () => {
+        const formData = new FormData();
+        formData.append('image_file', selectedFile);
+        singleRecognizeBtn.disabled = true;
+        singleRecognizeBtn.innerHTML = '<span class="spinner-border spinner-border-sm me-1"></span>识别中...';
+        try {
+            const response = await fetch('/single_recognize', { method: 'POST', body: formData });
+            const data = await response.json();
+            if (data.result) {
+                singleResultText.textContent = data.result;
+                singleResult.classList.remove('d-none');
+                loadHistory();
+            } else {
+                alert('识别失败：' + (data.error || '未知错误'));
+            }
+        } catch (err) {
+            alert('请求失败：' + err.message);
+        } finally {
+            singleRecognizeBtn.disabled = false;
+            singleRecognizeBtn.innerHTML = '开始识别';
+        }
+    });
+
+    // 批量识别逻辑
+    const batchUploadArea = document.getElementById('batchUploadArea');
+    const batchFileInput = document.getElementById('batchFileInput');
+    const batchFileName = document.getElementById('batchFileName');
+    const batchRecognizeBtn = document.getElementById('batchRecognizeBtn');
+    const batchResult = document.getElementById('batchResult');
+    const batchResultText = document.getElementById('batchResultText');
+    const downloadLink = document.getElementById('downloadLink');
+    let selectedDocx = null;
+
+    batchUploadArea.addEventListener('click', () => batchFileInput.click());
+    batchUploadArea.addEventListener('dragover', (e) => { e.preventDefault(); batchUploadArea.style.borderColor = '#667eea'; });
+    batchUploadArea.addEventListener('dragleave', () => { batchUploadArea.style.borderColor = '#dee2e6'; });
+    batchUploadArea.addEventListener('drop', (e) => {
+        e.preventDefault();
+        const files = e.dataTransfer.files;
+        if (files.length && files[0].name.endsWith('.docx')) handleBatchFile(files[0]);
+        else alert('请上传 .docx 文件');
+    });
+    batchFileInput.addEventListener('change', (e) => { if (e.target.files.length) handleBatchFile(e.target.files[0]); });
+
+    function handleBatchFile(file) {
+        selectedDocx = file;
+        batchFileName.innerText = `已选择：${file.name}`;
+        batchRecognizeBtn.disabled = false;
+        batchResult.classList.add('d-none');
+    }
+
+    batchRecognizeBtn.addEventListener('click', async () => {
+        const formData = new FormData();
+        formData.append('docx_file', selectedDocx);
+        batchRecognizeBtn.disabled = true;
+        batchRecognizeBtn.innerHTML = '<span class="spinner-border spinner-border-sm me-1"></span>批量识别中...';
+        try {
+            const response = await fetch('/batch_recognize', { method: 'POST', body: formData });
+            const data = await response.json();
+            if (data.results) {
+                // 排成一列，最多显示10个
+                const maxDisplay = 10;
+                let resultHtml = '';
+                const showItems = data.results.slice(0, maxDisplay);
+                for (let i = 0; i < showItems.length; i++) {
+                    resultHtml += showItems[i] + '<br>';
+                }
+                if (data.results.length > maxDisplay) {
+                    resultHtml += `...<br>共 ${data.results.length} 个结果，仅显示前 ${maxDisplay} 个`;
+                }
+                batchResultText.innerHTML = `<strong>共识别 ${data.results.length} 张图片：</strong><br>${resultHtml}`;
+                downloadLink.href = data.download_url;
+                batchResult.classList.remove('d-none');
+                loadHistory();
+            } else {
+                alert('批量识别失败：' + (data.error || '未知错误'));
+            }
+        } catch (err) {
+            alert('请求失败：' + err.message);
+        } finally {
+            batchRecognizeBtn.disabled = false;
+            batchRecognizeBtn.innerHTML = '开始批量识别';
+        }
+    });
+
+    // 加载历史记录
+    async function loadHistory() {
+        try {
+            const response = await fetch('/history');
+            const records = await response.json();
+            const historyDiv = document.getElementById('historyList');
+            if (!records.length) {
+                historyDiv.innerHTML = '<p class="text-muted text-center">暂无记录</p>';
+                return;
+            }
+            let html = '';
+            records.forEach(rec => {
+                let downloadBtn = '';
+                if (rec.mode === 'batch' && rec.result_file) {
+                    downloadBtn = `<a href="/download_result?file=${encodeURIComponent(rec.result_file)}" class="btn btn-sm btn-outline-info ms-2">下载结果</a>`;
+                }
+                html += `
+                    <div class="history-item d-flex justify-content-between align-items-center" data-id="${rec.id}">
+                        <div>
+                            <span class="badge-mode">${rec.mode === 'single' ? '📸 单个识别' : '📚 批量识别'}</span>
+                            <div class="mt-1">结果：<strong>${rec.result}</strong></div>
+                            <small class="text-muted">${rec.created_at}</small>
+                        </div>
+                        <div>
+                            ${downloadBtn}
+                            <button class="btn btn-sm btn-outline-danger delete-history-btn" data-id="${rec.id}">删除</button>
+                        </div>
+                    </div>
+                `;
+            });
+            historyDiv.innerHTML = html;
+
+            // 绑定删除按钮事件
+            document.querySelectorAll('.delete-history-btn').forEach(btn => {
+                btn.addEventListener('click', async (e) => {
+                    e.stopPropagation();
+                    const historyId = btn.getAttribute('data-id');
+                    if (confirm('确定要删除这条记录吗？')) {
+                        try {
+                            const res = await fetch('/delete_history', {
+                                method: 'POST',
+                                headers: { 'Content-Type': 'application/json' },
+                                body: JSON.stringify({ history_id: historyId })
+                            });
+                            const data = await res.json();
+                            if (data.success) {
+                                // 重新加载历史记录
+                                loadHistory();
+                            } else {
+                                alert('删除失败：' + (data.message || '未知错误'));
+                            }
+                        } catch (err) {
+                            alert('请求失败：' + err.message);
+                        }
+                    }
+                });
+            });
+        } catch (err) {
+            console.error('加载历史失败', err);
+        }
+    }
+
+    // 头像裁剪相关变量
+    let cropper = null;
+    const cropModal = new bootstrap.Modal(document.getElementById('cropModal'));
+    const cropImage = document.getElementById('cropImage');
+
+    // 选择文件后显示裁剪模态框
+    document.getElementById('avatarUploadInput').addEventListener('change', (e) => {
+        const file = e.target.files[0];
+        if (!file) return;
+        const reader = new FileReader();
+        reader.onload = (event) => {
+            cropImage.src = event.target.result;
+            cropModal.show();
+            // 确保图片完全加载后再初始化 Cropper
+            cropImage.onload = () => {
+                if (cropper) cropper.destroy();
+                cropper = new Cropper(cropImage, {
+                    aspectRatio: 1,
+                    viewMode: 1,
+                    dragMode: 'move',
+                    cropBoxMovable: true,
+                    cropBoxResizable: true,
+                    background: false,
+                    autoCropArea: 1,       // 裁剪框自动适应图片
+                    center: true,          // 居中裁剪框
+                    zoomable: true,
+                    scalable: true,
+                });
+                // 可选：设置裁剪框大小为 200x200
+                cropper.setCropBoxData({ width: 200, height: 200 });
+            };
+            // 如果图片已缓存，手动触发 onload
+            if (cropImage.complete) {
+                cropImage.onload();
+            }
+        };
+        reader.readAsDataURL(file);
+        e.target.value = ''; // 清空，以便重新选择同一文件
+    });
+
+    // 确认裁剪并上传
+    document.getElementById('cropConfirm').addEventListener('click', async () => {
+        if (!cropper) return;
+        cropper.getCroppedCanvas().toBlob(async (blob) => {
+            const formData = new FormData();
+            formData.append('avatar', blob, 'avatar.png');
+            try {
+                const response = await fetch('/upload_avatar', { method: 'POST', body: formData });
+                const data = await response.json();
+                if (data.success) {
+                    alert('头像更新成功');
+                    cropModal.hide();
+                    // 刷新当前页面
+                    location.reload(true);
+                } else {
+                    alert('上传失败：' + data.message);
+                }
+            } catch (err) {
+                alert('请求失败，请稍后重试');
+            }
+        }, 'image/png');
+    });
+
+    document.getElementById('clearAllHistoryBtn').addEventListener('click', async () => {
+        if (confirm('确定要删除所有历史记录吗？此操作不可恢复。')) {
+            const response = await fetch('/clear_history', { method: 'POST' });
+            const data = await response.json();
+            if (data.success) {
+                loadHistory();  // 重新加载
+            } else {
+                alert('清除失败');
+            }
+        }
+    });
+    // 初始加载单个面板
+    showPanel('single');
+    loadHistory();
+
+</script>
+</body>
+</html>
+
